@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+httpx
+python-dotenv
+python-docx
+pypdf
+python-multipart
+pytest
+edge-tts

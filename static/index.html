@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interview coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4f3;--card:#fff;--ink:#12302f;--mute:#557070;--line:#c5d8d5;--acc:#0b6e69;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f2222;--card:#173030;--ink:#e4f1ef;--mute:#9bb8b5;--line:#2e504e;--acc:#6fd3c8;--on:#08201e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f2222;--card:#173030;--ink:#e4f1ef;--mute:#9bb8b5;--line:#2e504e;--acc:#6fd3c8;--on:#08201e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:1.5rem 1rem 3rem}h1{margin:0 0 1rem;font-size:2rem}
+nav{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:2px solid var(--line);margin-bottom:1.25rem}
+button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:6px;padding:.5rem 1rem}
+button.alt,nav button{background:transparent;color:var(--acc)}nav button{border:0;border-radius:0}nav button[aria-current="true"]{box-shadow:0 -3px 0 var(--acc) inset;font-weight:700}
+button:disabled{opacity:.5;cursor:wait}
+label{display:block;font-weight:700;margin:.75rem 0 .25rem}
+textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.6rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem;margin:.5rem 0}
+.me{margin-left:2rem;border-color:var(--acc)}#msg{color:var(--mute);min-height:1.5em}[hidden]{display:none}
+#phone{text-align:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:1.5rem 1rem;margin:.75rem 0}
+#phone .row{justify-content:center}#state{font-size:1.5rem;font-weight:700}#hint{color:var(--mute)}#clock{font-size:1.25rem;font-variant-numeric:tabular-nums}
+#caption{font-size:1.1rem;min-height:3em}
+#orb{--c:var(--line);width:7rem;height:7rem;margin:0 auto 1rem;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:3rem;box-shadow:0 0 0 calc(var(--v,0) * 1px) color-mix(in srgb,var(--c) 35%,transparent);transition:box-shadow .1s}
+.speaking{--p:#3b6fd4}.listening{--p:#1f9d55}.thinking{--p:#c98a12}
+#phone.speaking,#phone.listening,#phone.thinking{border-color:var(--p)}#phone.speaking #orb,#phone.listening #orb,#phone.thinking #orb{--c:var(--p)}
+#phone.speaking #orb,#phone.listening #orb{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){#orb{animation:none!important}}
+summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{outline:2px solid var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Interview coach</h1>
+<nav id="nav"></nav>
+<div id="msg" role="status"></div>
+
+<section>
+<label for="job">Job description</label><textarea id="job" rows="8" placeholder="Paste the full job post"></textarea>
+<label for="file">Upload your CV (Word, PDF or text)</label><input id="file" type="file" accept=".docx,.pdf,.txt">
+<label for="cv">Your CV text (check it after uploading)</label><textarea id="cv" rows="10" placeholder="Paste your CV as text"></textarea>
+<label for="lang">Language</label><select id="lang"><option>English</option><option>French</option><option>Arabic</option></select>
+<div class="row"><button id="make">Tailor CV and write cover letter</button></div>
+</section>
+
+<section hidden>
+<label>Tailored CV</label><div class="out" id="newcv" contenteditable="plaintext-only">Nothing yet. Start on the first tab.</div>
+<div class="row"><button class="alt" data-copy="newcv">Copy CV</button><button data-doc="newcv">Download CV (.docx)</button></div>
+<div class="out" id="gaps" hidden></div>
+<label>Cover letter</label><div class="out" id="letter" contenteditable="plaintext-only">Nothing yet.</div>
+<div class="row"><button class="alt" id="relet">Write letter again</button><button class="alt" data-copy="letter">Copy letter</button><button data-doc="letter">Download letter (.docx)</button></div>
+</section>
+
+<section hidden>
+<div id="setup"><label for="mins">Call length in minutes</label><input id="mins" type="number" min="1" max="60" value="5"></div>
+<div id="phone">
+<div id="orb" aria-hidden="true">🎧</div>
+<div id="state" role="status">Ready when you are</div>
+<div id="hint">The interviewer speaks first. Answer after the beep.</div>
+<div id="clock"></div>
+<p id="caption" dir="auto"></p>
+<div class="row"><button id="call">Start call</button><button id="done" hidden>I’m done answering</button><button id="hang" class="alt" hidden>Hang up and get feedback</button></div>
+</div>
+<div id="after">
+<div id="chat"></div>
+<div class="row"><button class="alt" id="end">Finish and get feedback</button></div>
+<details><summary>Practise by typing instead</summary>
+<label for="ans">Your answer</label><textarea id="ans" rows="4"></textarea>
+<div class="row"><button id="start">Start typed interview</button><button id="send">Send answer</button><button class="alt" id="say">Read question aloud</button></div>
+</details>
+</div>
+</section>
+
+<section hidden>
+<div class="out" id="report">Finish an interview to see your feedback and plan.</div>
+<div class="row"><button class="alt" data-copy="report">Copy report</button></div>
+<h2>Past interviews</h2><div id="history"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=["Your details","CV and letter","Interview","Feedback"];
+const secs=document.querySelectorAll("section");
+let chat=[],busy=false,cfg={audio_direct:false,server_tts:false};
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+function show(i){secs.forEach((s,n)=>s.hidden=n!==i);[...$("nav").children].forEach((b,n)=>b.setAttribute("aria-current",n===i))}
+tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>show(i);$("nav").append(b)});show(0);
+const saved=["job","cv","lang","newcv","letter","report"];
+saved.forEach(k=>{try{const v=localStorage.getItem(k);if(v)"value" in $(k)?$(k).value=v:$(k).textContent=v}catch(e){}});
+function save(){saved.forEach(k=>{try{localStorage.setItem(k,"value" in $(k)?$(k).value:$(k).textContent)}catch(e){}})}
+["job","cv","lang"].forEach(k=>$(k).oninput=save);
+async function api(path,body){
+ const res=await fetch("/api/"+path,body&&{method:"POST",...(body instanceof FormData?{body}:{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})});
+ if(!res.ok){const d=await res.json().catch(()=>({}));throw Error(typeof d.detail==="string"?d.detail:"Request failed ("+res.status+")")}
+ return res;
+}
+async function ai(prompt,audio){return (await(await api("ai",{prompt,audio})).json()).text}
+function ctx(){return `Write in ${$("lang").value}. Plain text, no markdown.\nJOB DESCRIPTION:\n${$("job").value}\nCANDIDATE CV:\n${$("cv").value}\n\n`}
+function need(){if($("job").value.trim()&&$("cv").value.trim())return true;$("msg").textContent="Add the job description and your CV first.";show(0)}
+async function ask(prompt,el){el.textContent="…";const t=await ai(prompt);el.textContent=t;return t}
+async function run(fn){
+ if(busy)return;busy=true;document.querySelectorAll("button:not(nav button,#hang,#done)").forEach(b=>b.disabled=true);$("msg").textContent="Working…";
+ try{await fn();$("msg").textContent="";save()}catch(e){$("msg").textContent="That didn’t work: "+(e.message||e.code)+" Try again."}
+ busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);
+}
+const letterRules=()=>"a specific cover letter of under 300 words in "+$("lang").value+", using only facts from the CV, with no placeholders in brackets";
+const source=()=>`JOB DESCRIPTION:\n${$("job").value}\nCANDIDATE CV:\n${$("cv").value}\n`;
+// things a model may drop or invent: compare the tailored CV with the original
+function check(before,after){
+ const facts=t=>new Set(t.toLowerCase().match(/[\w.+-]+@[\w-]+\.[\w.]*\w|(?:linkedin|github)\.com\/[\w\/-]+|\d+(?:[.,:]\d+)*/g)||[]);
+ const a=facts(before),b=facts(after),out=[];
+ const lost=[...a].filter(x=>!b.has(x)),added=[...b].filter(x=>!a.has(x));
+ if(lost.length)out.push("Missing from the new CV: "+lost.join(", "));
+ if(added.length)out.push("Numbers or links that are not in your CV: "+added.join(", "));
+ if($("lang").value==="English"){
+  const flat=t=>t.toLowerCase().replace(/\s+/g," "),old=flat(before),
+   // whole words only, so that "R" is not found inside another word
+   listed=x=>new RegExp("(^|[^a-z0-9+#])"+flat(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^a-z0-9+#])").test(old),skills=(after.split(/^## .*SKILLS.*$/im)[1]||"").split(/^## /m)[0];
+  const unknown=skills.split("\n").flatMap(l=>l.replace(/^[-\s]*[^:]*:/,"").replace(/\([^)]*\)?/g,"").split(",")).map(x=>x.trim()).filter(x=>x&&!listed(x));
+  if(unknown.length)out.push("Skills not found in your CV, remove them unless true: "+unknown.join(", "));
+ }
+ return out.join("\n");
+}
+async function writeLetter(){
+ const before=$("letter").textContent;$("letter").textContent="…";
+ try{$("letter").textContent=(await ai(source()+"Write "+letterRules()+". Plain text only.")).trim()}
+ catch(e){$("letter").textContent=before;throw e}
+}
+$("make").onclick=()=>need()&&run(async()=>{
+ show(1);
+ const old=[$("newcv").textContent,$("letter").textContent];$("newcv").textContent=$("letter").textContent="…";
+ let out;
+ try{out=await ai(source()+`Tailor this CV to the job, writing in ${$("lang").value}.
+Keep the same structure: every section in the same order, the headline, every contact detail and link, every project, job, degree, certification and language, and every number.
+You may only reword, and reorder skills and bullets inside a section, so that what the job asks for comes first.
+Never add a skill, tool, level, duty or result that the original does not state.
+Format: first line '# Full name'; then the headline and the contact lines; section titles '## TITLE'; each project, job or degree '### Title | details'; its tools or courses line '> text'; bullets '- text'; skill lines 'Group: items'. No other markdown.
+Then a line containing only @@GAPS and a short list of job requirements the CV does not show.
+Then a line containing only @@LETTER and ${letterRules()}.`)}
+ catch(e){[$("newcv").textContent,$("letter").textContent]=old;throw e}
+ const [main,letter=""]=out.replace(/```/g,"").split("@@LETTER"),[cvText,gaps=""]=main.split("@@GAPS");
+ $("newcv").textContent=cvText.trim();$("letter").textContent=letter.trim()||"Nothing yet.";
+ const notes=[check($("cv").value,cvText),gaps.trim()&&"Asked by the job but not shown in your CV (not added to the file):\n"+gaps.trim()].filter(Boolean).join("\n\n");
+ $("gaps").hidden=!notes;$("gaps").textContent=notes;
+ if(!letter.trim())await writeLetter();
+});
+$("relet").onclick=()=>need()&&run(writeLetter);
+function bubble(me){const d=document.createElement("div");d.className="out"+(me?" me":"");$("chat").append(d);return d}
+const lines=list=>list.map(m=>m.who+": "+m.text).join("\n");
+const transcript=()=>lines(chat);
+// every turn resends the history, so older turns are cut down to the questions already asked
+const recent=()=>chat.length<=8?transcript():"Earlier questions (do not repeat): "+chat.slice(0,-6).filter(m=>m.who==="Interviewer").map(m=>m.text).join(" | ")+"\n"+lines(chat.slice(-6));
+async function question(){
+ const d=bubble();
+ try{const q=await ask(ctx()+"You are a professional interviewer for this job. Ask exactly ONE short question that sounds natural spoken aloud, with no commentary on answers. Begin with an introduction question, then mix technical and behavioural ones, and follow up on weak or vague answers."+(live?" Seconds left in the call: "+left():"")+"\nINTERVIEW SO FAR:\n"+(recent()||"(not started)"),d);chat.push({who:"Interviewer",text:q})}
+ catch(e){d.remove();throw e}
+}
+$("start").onclick=()=>need()&&run(async()=>{chat=[];$("chat").textContent="";await question()});
+$("send").onclick=()=>{const a=$("ans").value.trim();
+ if(!chat.length){$("msg").textContent="Press Start interview first.";return}
+ if(!a)return;
+ run(async()=>{
+  if(chat[chat.length-1].who==="Interviewer"){chat.push({who:"Candidate",text:a});bubble(true).textContent=a;$("ans").value=""}
+  await question();
+ });
+};
+$("say").onclick=()=>{const q=[...chat].reverse().find(m=>m.who==="Interviewer");if(q&&!live){audio=audio||new AudioContext();audio.resume();say(q.text)}};
+$("end").onclick=()=>{
+ if(!chat.some(m=>m.who==="Candidate")){$("msg").textContent="Answer at least one question first.";return}
+ run(async()=>{show(3);const before=$("report").textContent;$("report").textContent="…";
+  try{const r=await(await api("feedback",{job:$("job").value,cv:$("cv").value,language:$("lang").value,transcript:transcript()})).json();$("report").textContent=r.report}
+  catch(e){$("report").textContent=before;throw e}
+  await history()});
+};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);$("msg").textContent="Copied."}catch(e){$("msg").textContent="Copy failed. Select the text and copy it."}});
+const code=()=>({English:"en-US",French:"fr-FR",Arabic:"ar-SA"})[$("lang").value];
+const bye={English:"I'm afraid our time is up. Thank you for talking with me, it was nice to meet you. Take care!",French:"Notre temps est écoulé. Merci pour cet échange, ravi de vous avoir rencontré. Prenez soin de vous !",Arabic:"لقد انتهى وقتنا. شكرًا على هذا الحوار، سعدت بلقائك. مع السلامة!"};
+let live=false,call=0,stream,audio,tick,endAt,stopTurn=null,utter;
+const left=()=>Math.max(0,Math.ceil((endAt-Date.now())/1000));
+const HINTS={speaking:["Interviewer is speaking","Listen. Wait for the beep."],listening:["Your turn: speak now","Pause for a few seconds, or press “I’m done answering”."],thinking:["Please wait","The interviewer is preparing the next question."]};
+function ui(phase,title,hint){
+ $("phone").className=live?phase:"";$("orb").textContent=live?{speaking:"🔊",listening:"🎙️",thinking:"⏳"}[phase]||"🎧":"🎧";$("orb").style.setProperty("--v",0);
+ $("state").textContent=title||HINTS[phase]?.[0]||"Ready when you are";$("hint").textContent=hint??HINTS[phase]?.[1]??"";
+ $("hang").hidden=!live;$("call").hidden=live;$("done").hidden=!stopTurn;$("setup").hidden=$("after").hidden=live;
+}
+function beep(){const o=audio.createOscillator(),g=audio.createGain();g.gain.value=.08;o.frequency.value=880;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.15);return new Promise(r=>setTimeout(r,250))}
+let mode="browser",player=null,speaking=0;
+function hush(){speaking++;try{player?.stop()}catch(e){}player=null;window.speechSynthesis?.cancel()}
+function browserSay(text){return new Promise(res=>{
+ if(!window.speechSynthesis)return res();
+ utter=new SpeechSynthesisUtterance(text);utter.lang=code();
+ // fallback: some browsers never fire onend
+ const t=setTimeout(res,4000+text.length*110);
+ utter.onend=utter.onerror=()=>{clearTimeout(t);res()};speechSynthesis.speak(utter);
+})}
+async function say(text){
+ hush();const mine=speaking;
+ if(cfg.server_tts)try{
+  const res=await api("tts",{text,language:$("lang").value}),buf=await audio.decodeAudioData(await res.arrayBuffer());
+  if(mine!==speaking)return;
+  player=audio.createBufferSource();player.buffer=buf;player.connect(audio.destination);
+  return await new Promise(done=>{player.onended=done;player.start()});
+ }catch(e){}
+ if(mine===speaking)await browserSay(text);
+}
+// free speech recognition built into Chrome, Edge and Safari: no key and no AI requests
+function listen(){return new Promise((res,rej)=>{
+ const r=new Recognition();let kept="",now="",timer,over=false;
+ r.lang=code();r.continuous=true;r.interimResults=true;
+ const heard=()=>(kept+" "+now).trim();
+ const finish=error=>{if(over)return;over=true;clearTimeout(timer);stopTurn=null;r.onend=null;r.abort();const text=heard();error?rej(error):res(text)};
+ r.onresult=e=>{now="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?kept+=" "+t:now+=t}
+  $("caption").textContent=heard();clearTimeout(timer);timer=setTimeout(finish,3500)};
+ r.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted")finish(Object.assign(Error("speech recognition error: "+e.error),{code:e.error}))};
+ // the browser stops by itself after a silence, so restart until the turn is over
+ r.onend=()=>{kept=heard();now="";try{r.start()}catch(e){finish()}};
+ stopTurn=()=>finish();r.start();ui("listening");
+})}
+function record(){return new Promise(res=>{
+ const mr=new MediaRecorder(stream),parts=[],an=audio.createAnalyser(),src=audio.createMediaStreamSource(stream);
+ src.connect(an);const buf=new Float32Array(an.fftSize);let spoke=false,quiet=0;
+ const id=setInterval(()=>{
+  an.getFloatTimeDomainData(buf);const v=Math.sqrt(buf.reduce((n,x)=>n+x*x,0)/buf.length);$("orb").style.setProperty("--v",Math.min(30,v*300));
+  if(v>.02){spoke=true;quiet=0}else quiet+=100;
+  if(spoke&&quiet>=3500)stopTurn?.();
+ },100);
+ mr.ondataavailable=e=>parts.push(e.data);
+ mr.onstop=()=>{clearInterval(id);src.disconnect();res(new Blob(parts,{type:mr.mimeType}))};
+ stopTurn=()=>{stopTurn=null;mr.stop()};
+ mr.start();ui("listening");
+})}
+async function wav(blob){
+ const d=await audio.decodeAudioData(await blob.arrayBuffer()),o=new OfflineAudioContext(1,Math.ceil(d.duration*16000),16000),n=o.createBufferSource();
+ n.buffer=d;n.connect(o.destination);n.start();
+ const x=(await o.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+x.length*2));
+ const str=(p,t)=>[...t].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt(0)));
+ str(0,"RIFF");v.setUint32(4,36+x.length*2,true);str(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,x.length*2,true);
+ x.forEach((y,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,y))*32767,true));
+ return new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result.split(",")[1]);r.readAsDataURL(new Blob([v]))});
+}
+function hang(msg){
+ live=false;call++;clearInterval(tick);stopTurn?.();hush();
+ stream?.getTracks().forEach(t=>t.stop());stream=null;$("caption").textContent="";ui("",msg||"Call ended","Your transcript is below.");
+}
+async function goodbye(){
+ const text=bye[$("lang").value],mine=call;chat.push({who:"Interviewer",text});bubble().textContent=text;
+ ui("speaking","Time is up","");$("caption").textContent=text;await say(text);if(mine!==call)return;
+ hang("Call finished");if(chat.some(m=>m.who==="Candidate"))$("end").onclick();
+}
+async function openMic(){
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});return true}
+ catch(e){ui("","Microphone blocked","("+e.name+") Allow it in the browser and use http://localhost or https.");return false}
+}
+function answered(text){chat.push({who:"Candidate",text});bubble(true).textContent=text}
+// one spoken turn. false means nothing was heard, so the same question is asked again
+async function turn(mine){
+ await beep();if(mine!==call||left()<20)return;
+ $("caption").textContent="";
+ if(mode==="browser"){
+  const text=await listen();
+  if(mine!==call||!text)return;
+  answered(text);if(left()>=20){ui("thinking");await question()}
+  return;
+ }
+ const blob=await record();if(mine!==call)return;
+ ui("thinking");const data=await wav(blob);
+ const out=await ai(ctx()+"You are interviewing this candidate by phone. The audio is their latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": your next short spoken question}. Follow up on weak answers. If they said nothing, repeat your question. Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
+ if(mine!==call)return;
+ const r=JSON.parse(out.replace(/```json|```/g,""));
+ if(r.transcript)answered(r.transcript);
+ if(left()>=20){chat.push({who:"Interviewer",text:r.question});bubble().textContent=r.question}
+}
+$("call").onclick=async()=>{
+ if(busy||!need())return;
+ mode=cfg.audio_direct?"direct":Recognition?"browser":null;
+ if(!mode)return ui("","Voice is not set up","Add GEMINI_API_KEY to the .env file and restart the app.");
+ audio=audio||new AudioContext();await audio.resume();
+ if(mode==="direct"&&!await openMic())return;
+ live=true;const mine=++call;chat=[];$("chat").textContent="";$("caption").textContent="";endAt=Date.now()+Math.min(60,Math.max(1,+$("mins").value||5))*60000;
+ const clock=()=>{const s=left();$("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(!s){clearInterval(tick);stopTurn?.()}};
+ clock();tick=setInterval(clock,250);ui("thinking","Connecting…","");
+ try{
+  await run(question);if(mine!==call)return;
+  if(!chat.length)throw Error($("msg").textContent||"Could not get the first question.");
+  let fails=0;
+  while(left()>=20){
+   // one failed request should not end the call
+   try{
+    if(chat[chat.length-1].who==="Candidate"){ui("thinking");await question()}
+    if(mine!==call)return;
+    const q=chat[chat.length-1].text;ui("speaking");$("caption").textContent=q;await say(q);if(mine!==call)return;
+    if(left()<20)break;
+    await turn(mine);fails=0;
+   }catch(e){
+    if(mine!==call)return;if(++fails>=3)throw e;
+    ui("thinking","Connection problem, trying again",e.message);await new Promise(r=>setTimeout(r,4000));
+   }
+   if(mine!==call)return;
+  }
+  await goodbye();
+ }catch(e){if(mine===call)hang("Call stopped: "+e.message)}
+};
+$("done").onclick=()=>stopTurn?.();
+$("hang").onclick=()=>{hang();if(chat.some(m=>m.who==="Candidate"))$("end").onclick()};
+$("end").addEventListener("click",()=>live&&hang());
+// upload
+$("file").onchange=()=>run(async()=>{
+ const f=$("file").files[0];if(!f)return;const form=new FormData();form.append("file",f);
+ $("cv").value=(await(await api("cv",form)).json()).text;
+});
+document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>run(async()=>{
+ const id=b.dataset.doc,blob=await(await api("docx",{text:$(id).textContent})).blob();
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=id==="newcv"?"CV.docx":"Cover-letter.docx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}));
+async function history(){
+ const rows=await(await api("sessions")).json();$("history").textContent="";
+ rows.forEach(r=>{const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("div");h.textContent=r.created+" UTC"+(r.overall?" · "+r.overall+"/10":"");p.className="out";p.dir="auto";p.textContent=r.report;d.append(h,p);$("history").append(d)});
+}
+history().catch(()=>{});
+api("config").then(r=>r.json()).then(c=>cfg=c).catch(()=>{});
+$("newcv").oninput=$("letter").oninput=save;
+["newcv","letter","report","chat","job","cv","ans"].forEach(k=>$(k).dir="auto");
+</script>
+</body>
+</html>
