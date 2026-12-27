@@ -31,10 +31,16 @@ async def ai_error(request, e: providers.AIError):
 class Prompt(BaseModel):
     prompt: str = Field(max_length=100_000)
     audio: str | None = Field(None, max_length=30_000_000)  # base64 WAV
+    fast: bool = False  # live call: prefer the quicker model
 
 
 class Text(BaseModel):
     text: str = Field(max_length=50_000)
+
+
+class Audio(BaseModel):
+    audio: str = Field(max_length=30_000_000)  # base64 WAV
+    language: Language
 
 
 class Speech(BaseModel):
@@ -69,13 +75,19 @@ def store(report: str, scores: dict | None = None, overall: float | None = None)
 
 @app.get("/api/config")
 def config():
-    return {"audio_direct": bool(providers.gemini_key()),
-            "server_tts": os.getenv("TTS", "edge") == "edge"}
+    stt = bool(providers.eleven_key("STT"))
+    return {"audio_direct": bool(providers.gemini_key()), "server_stt": stt,
+            "server_tts": os.getenv("TTS", "edge") in ("edge", "elevenlabs")}
 
 
 @app.post("/api/ai")
 async def ai(body: Prompt):
-    return {"text": await providers.generate(body.prompt, body.audio)}
+    return {"text": await providers.generate(body.prompt, body.audio, fast=body.fast)}
+
+
+@app.post("/api/stt")
+async def stt(body: Audio):
+    return {"text": await providers.transcribe(body.audio, body.language)}
 
 
 @app.post("/api/tts")

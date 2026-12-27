@@ -61,6 +61,7 @@ summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{
 <div id="hint">The interviewer speaks first. Answer after the beep.</div>
 <div id="clock"></div>
 <p id="caption" dir="auto"></p>
+<small id="timing"></small>
 <div class="row"><button id="call">Start call</button><button id="done" hidden>I’m done answering</button><button id="hang" class="alt" hidden>Hang up and get feedback</button></div>
 </div>
 <div id="after">
@@ -83,7 +84,7 @@ summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{
 const $=id=>document.getElementById(id);
 const tabs=["Your details","CV and letter","Interview","Feedback"];
 const secs=document.querySelectorAll("section");
-let chat=[],busy=false,cfg={audio_direct:false,server_tts:false};
+let chat=[],busy=false,cfg={audio_direct:false,server_stt:false,server_tts:false};
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 function show(i){secs.forEach((s,n)=>s.hidden=n!==i);[...$("nav").children].forEach((b,n)=>b.setAttribute("aria-current",n===i))}
 tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>show(i);$("nav").append(b)});show(0);
@@ -96,7 +97,9 @@ async function api(path,body){
  if(!res.ok){const d=await res.json().catch(()=>({}));throw Error(typeof d.detail==="string"?d.detail:"Request failed ("+res.status+")")}
  return res;
 }
-async function ai(prompt,audio){return (await(await api("ai",{prompt,audio})).json()).text}
+async function ai(prompt,audio){return (await timed("Question",async()=>(await api("ai",{prompt,audio,fast:live})).json())).text}
+// how long each step of the latest turn took, shown under the call
+async function timed(name,fn){const t=performance.now(),r=await fn();if(live)$("timing").textContent+=name+" "+((performance.now()-t)/1000).toFixed(1)+"s  ";return r}
 function ctx(){return `Write in ${$("lang").value}. Plain text, no markdown.\nJOB DESCRIPTION:\n${$("job").value}\nCANDIDATE CV:\n${$("cv").value}\n\n`}
 function need(){if($("job").value.trim()&&$("cv").value.trim())return true;$("msg").textContent="Add the job description and your CV first.";show(0)}
 async function ask(prompt,el){el.textContent="…";const t=await ai(prompt);el.textContent=t;return t}
@@ -198,7 +201,7 @@ function browserSay(text){return new Promise(res=>{
 async function say(text){
  hush();const mine=speaking;
  if(cfg.server_tts)try{
-  const res=await api("tts",{text,language:$("lang").value}),buf=await audio.decodeAudioData(await res.arrayBuffer());
+  const buf=await timed("Voice",async()=>audio.decodeAudioData(await(await api("tts",{text,language:$("lang").value})).arrayBuffer()));
   if(mine!==speaking)return;
   player=audio.createBufferSource();player.buffer=buf;player.connect(audio.destination);
   return await new Promise(done=>{player.onended=done;player.start()});
@@ -212,7 +215,7 @@ function listen(){return new Promise((res,rej)=>{
  const heard=()=>(kept+" "+now).trim();
  const finish=error=>{if(over)return;over=true;clearTimeout(timer);stopTurn=null;r.onend=null;r.abort();const text=heard();error?rej(error):res(text)};
  r.onresult=e=>{now="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?kept+=" "+t:now+=t}
-  $("caption").textContent=heard();clearTimeout(timer);timer=setTimeout(finish,3500)};
+  $("caption").textContent=heard();clearTimeout(timer);timer=setTimeout(finish,2000)};
  r.onerror=e=>{if(e.error!=="no-speech"&&e.error!=="aborted")finish(Object.assign(Error("speech recognition error: "+e.error),{code:e.error}))};
  // the browser stops by itself after a silence, so restart until the turn is over
  r.onend=()=>{kept=heard();now="";try{r.start()}catch(e){finish()}};
@@ -224,7 +227,7 @@ function record(){return new Promise(res=>{
  const id=setInterval(()=>{
   an.getFloatTimeDomainData(buf);const v=Math.sqrt(buf.reduce((n,x)=>n+x*x,0)/buf.length);$("orb").style.setProperty("--v",Math.min(30,v*300));
   if(v>.02){spoke=true;quiet=0}else quiet+=100;
-  if(spoke&&quiet>=3500)stopTurn?.();
+  if(spoke&&quiet>=2000)stopTurn?.();
  },100);
  mr.ondataavailable=e=>parts.push(e.data);
  mr.onstop=()=>{clearInterval(id);src.disconnect();res(new Blob(parts,{type:mr.mimeType}))};
@@ -265,7 +268,21 @@ async function turn(mine){
   return;
  }
  const blob=await record();if(mine!==call)return;
- ui("thinking");const data=await wav(blob);
+ ui("thinking");$("timing").textContent="";const data=await wav(blob);
+ if(mode==="server"){
+  let text;
+  try{text=(await timed("Transcription",async()=>(await api("stt",{audio:data,language:$("lang").value})).json())).text}
+  catch(e){
+   if(!cfg.audio_direct)throw e;
+   // out of credits or unavailable: let Gemini hear this answer and the rest of the call
+   mode="direct";$("msg").textContent="ElevenLabs transcription failed, using Gemini: "+e.message;
+  }
+  if(mode==="server"){
+   if(mine!==call||!text)return;
+   answered(text);if(left()>=20)await question();
+   return;
+  }
+ }
  const out=await ai(ctx()+"You are interviewing this candidate by phone. The audio is their latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": your next short spoken question}. Follow up on weak answers. If they said nothing, repeat your question. Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
  if(mine!==call)return;
  const r=JSON.parse(out.replace(/```json|```/g,""));
@@ -274,11 +291,11 @@ async function turn(mine){
 }
 $("call").onclick=async()=>{
  if(busy||!need())return;
- mode=cfg.audio_direct?"direct":Recognition?"browser":null;
+ mode=cfg.server_stt?"server":cfg.audio_direct?"direct":Recognition?"browser":null;
  if(!mode)return ui("","Voice is not set up","Add GEMINI_API_KEY to the .env file and restart the app.");
  audio=audio||new AudioContext();await audio.resume();
- if(mode==="direct"&&!await openMic())return;
- live=true;const mine=++call;chat=[];$("chat").textContent="";$("caption").textContent="";endAt=Date.now()+Math.min(60,Math.max(1,+$("mins").value||5))*60000;
+ if(mode!=="browser"&&!await openMic())return;
+ live=true;const mine=++call;chat=[];$("chat").textContent="";$("caption").textContent="";$("timing").textContent="";endAt=Date.now()+Math.min(60,Math.max(1,+$("mins").value||5))*60000;
  const clock=()=>{const s=left();$("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(!s){clearInterval(tick);stopTurn?.()}};
  clock();tick=setInterval(clock,250);ui("thinking","Connecting…","");
  try{

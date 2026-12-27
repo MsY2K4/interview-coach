@@ -23,6 +23,9 @@ Open http://localhost:8000. Voice calls need a Gemini key: `API_KEY` with `PROVI
 One answer costs one AI request. OpenRouter's free models allow about 20 requests a minute and 50 a day
 for an account that has bought less than $10 of credits (checked December 2026).
 
+With `ELEVENLABS_API_KEY` set, ElevenLabs is the interviewer voice. `STT=elevenlabs` also uses it to transcribe.
+If either fails, the app uses edge-tts or Gemini instead. Step timings show under the call.
+
 ## Feedback
 Five criteria scored 1 to 5 in `rubric.py`; the mark out of 10 is computed by the app, not the model.
 

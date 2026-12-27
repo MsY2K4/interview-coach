@@ -119,3 +119,32 @@ def test_cv_keeps_its_layout():
     assert [p.text for p in doc.paragraphs] == [
         "Sara A", "Data analyst", "sara@x.com", "Skills", "Languages: Python", "Intern | 2024", "Python", "Built it"]
     assert doc.paragraphs[1].alignment == 1  # centred header
+
+
+def test_elevenlabs_voice_and_transcript(monkeypatch):
+    seen = []
+
+    def handler(request):
+        seen.append((request.url.path, request.headers["xi-api-key"], request.read()))
+        if "speech-to-text" in request.url.path:
+            return httpx.Response(200, json={"text": " I use Python "})
+        return httpx.Response(200, content=b"mp3")
+
+    fake_http(monkeypatch, handler)
+    for name, value in (("ELEVENLABS_API_KEY", "e"), ("TTS", "elevenlabs"), ("STT", "elevenlabs")):
+        monkeypatch.setenv(name, value)
+    assert client.post("/api/tts", json={"text": "Hi", "language": "English"}).content == b"mp3"
+    res = client.post("/api/stt", json={"audio": "AAAA", "language": "French"})
+    assert res.json() == {"text": "I use Python"}
+    assert seen[0][0].startswith("/v1/text-to-speech/")
+    assert b"eleven_flash_v2_5" in seen[0][2]
+    assert b"scribe_v3" in seen[1][2] and b"answer.wav" in seen[1][2]
+
+
+def test_key_alone_selects_elevenlabs_voice_only(monkeypatch):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "e")
+    monkeypatch.delenv("TTS", raising=False)
+    monkeypatch.delenv("STT", raising=False)
+    assert providers.eleven_key("TTS") == "e" and providers.eleven_key("STT") is None
+    monkeypatch.setenv("TTS", "edge")
+    assert providers.eleven_key("TTS") is None
