@@ -154,10 +154,19 @@ function bubble(me){const d=document.createElement("div");d.className="out"+(me?
 const lines=list=>list.map(m=>m.who+": "+m.text).join("\n");
 const transcript=()=>lines(chat);
 // every turn resends the history, so older turns are cut down to the questions already asked
-const recent=()=>chat.length<=8?transcript():"Earlier questions (do not repeat): "+chat.slice(0,-6).filter(m=>m.who==="Interviewer").map(m=>m.text).join(" | ")+"\n"+lines(chat.slice(-6));
+const recent=()=>chat.length<=8?transcript():"Earlier questions (do not repeat): "+chat.slice(0,-6).filter(m=>m.who==="Interviewer").map(m=>m.text).join(" | ")+"\nTheir experience overview: "+(chat.filter(m=>m.who==="Candidate")[1]?.text||"")+"\n"+lines(chat.slice(-6));
+// the opening line is fixed: it needs no AI request, so the call starts at once
+const GREETINGS={English:"Hi, thank you for joining us today. How are you?",French:"Bonjour, merci d’être avec nous aujourd’hui. Comment allez-vous ?",Arabic:"مرحباً، شكراً لانضمامك إلينا اليوم. كيف حالك؟"};
+// what the interviewer should say next depends on how far the interview has got
+function stage(){
+ if(chat.filter(m=>m.who==="Interviewer").length<2)return "You have just greeted the candidate. Reply warmly in a few words to what they said, then ask them to walk you through their experience and background. Ask nothing technical yet.";
+ return "Ask ONE short follow-up question. It must come from something the candidate said, a project or job in their CV, or a requirement in the job description; never ask a general or unrelated question. Begin with what they mentioned in their experience overview: first what they built and their own role, only then how and why. After two questions on one topic, move to another project or job requirement. You may first acknowledge their answer in a few words.";
+}
+const INTERVIEWER="You are a friendly, professional interviewer for this job, speaking aloud. Do not judge or coach during the interview. ";
 async function question(){
  const d=bubble();
- try{const q=await ask(ctx()+"You are a professional interviewer for this job. Ask exactly ONE short question that sounds natural spoken aloud, with no commentary on answers. Begin with an introduction question, then mix technical and behavioural ones, and follow up on weak or vague answers."+(live?" Seconds left in the call: "+left():"")+"\nINTERVIEW SO FAR:\n"+(recent()||"(not started)"),d);chat.push({who:"Interviewer",text:q})}
+ if(!chat.length){const hello=GREETINGS[$("lang").value];d.textContent=hello;chat.push({who:"Interviewer",text:hello});return}
+ try{const q=await ask(ctx()+INTERVIEWER+stage()+(live?" Seconds left in the call: "+left():"")+"\nINTERVIEW SO FAR:\n"+recent(),d);chat.push({who:"Interviewer",text:q})}
  catch(e){d.remove();throw e}
 }
 $("start").onclick=()=>need()&&run(async()=>{chat=[];$("chat").textContent="";await question()});
@@ -283,7 +292,7 @@ async function turn(mine){
    return;
   }
  }
- const out=await ai(ctx()+"You are interviewing this candidate by phone. The audio is their latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": your next short spoken question}. Follow up on weak answers. If they said nothing, repeat your question. Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
+ const out=await ai(ctx()+INTERVIEWER+"The audio is the candidate's latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": what you say next}. If they said nothing, repeat your question. Otherwise: "+stage()+" Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
  if(mine!==call)return;
  const r=JSON.parse(out.replace(/```json|```/g,""));
  if(r.transcript)answered(r.transcript);
