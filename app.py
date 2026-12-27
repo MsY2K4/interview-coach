@@ -61,16 +61,17 @@ def db():
                 "created TEXT DEFAULT CURRENT_TIMESTAMP, report TEXT)")
     # databases from the first version have no score columns
     have = {row[1] for row in con.execute("PRAGMA table_info(sessions)")}
-    for column, kind in (("scores", "TEXT"), ("overall", "REAL")):
+    for column, kind in (("scores", "TEXT"), ("overall", "REAL"), ("transcript", "TEXT")):
         if column not in have:
             con.execute(f"ALTER TABLE sessions ADD COLUMN {column} {kind}")
     return con
 
 
-def store(report: str, scores: dict | None = None, overall: float | None = None):
+def store(report: str, scores: dict | None = None, overall: float | None = None,
+          transcript: str | None = None):
     with closing(db()) as con, con:
-        con.execute("INSERT INTO sessions(report, scores, overall) VALUES (?, ?, ?)",
-                    (report, scores and json.dumps(scores), overall))
+        con.execute("INSERT INTO sessions(report, scores, overall, transcript) VALUES (?, ?, ?, ?)",
+                    (report, scores and json.dumps(scores), overall, transcript))
 
 
 @app.get("/api/config")
@@ -100,7 +101,7 @@ async def feedback(body: Interview):
     answer = await providers.generate(
         rubric.prompt(body.job, body.cv, body.language, body.transcript), json_mode=True)
     report, scores, overall = rubric.report(answer, body.language)
-    store(report, scores, overall)
+    store(report, scores, overall, body.transcript)
     return {"report": report, "overall": overall}
 
 
@@ -130,8 +131,9 @@ def save_session(body: Text):
 @app.get("/api/sessions")
 def sessions():
     with closing(db()) as con:
-        rows = con.execute("SELECT created, report, overall FROM sessions ORDER BY id DESC LIMIT 20").fetchall()
-    return [{"created": c, "report": r, "overall": o} for c, r, o in rows]
+        rows = con.execute("SELECT created, report, overall, transcript, scores FROM sessions ORDER BY id DESC LIMIT 20").fetchall()
+    return [{"created": c, "report": r, "overall": o, "transcript": t, "scores": s and json.loads(s)}
+            for c, r, o, t, s in rows]
 
 
 app.mount("/", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static"), html=True))

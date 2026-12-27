@@ -4,40 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Interview coach</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef4f3;--card:#fff;--ink:#12302f;--mute:#557070;--line:#c5d8d5;--acc:#0b6e69;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f2222;--card:#173030;--ink:#e4f1ef;--mute:#9bb8b5;--line:#2e504e;--acc:#6fd3c8;--on:#08201e}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0f2222;--card:#173030;--ink:#e4f1ef;--mute:#9bb8b5;--line:#2e504e;--acc:#6fd3c8;--on:#08201e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,sans-serif}
-main{max-width:46rem;margin:auto;padding:1.5rem 1rem 3rem}h1{margin:0 0 1rem;font-size:2rem}
-nav{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:2px solid var(--line);margin-bottom:1.25rem}
-button{font:inherit;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:6px;padding:.5rem 1rem}
-button.alt,nav button{background:transparent;color:var(--acc)}nav button{border:0;border-radius:0}nav button[aria-current="true"]{box-shadow:0 -3px 0 var(--acc) inset;font-weight:700}
-button:disabled{opacity:.5;cursor:wait}
-label{display:block;font-weight:700;margin:.75rem 0 .25rem}
-textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.6rem}
+:root{color-scheme:light;--bg:#f3f6f5;--card:#fff;--ink:#15302f;--mute:#526b69;--line:#cfe0dd;--acc:#0b6e69;--on:#fff;--soft:#eaf2f1;--head:"Fraunces",Georgia,serif;--shadow:0 12px 32px #15302f14}
+:root[data-theme="studio"]{color-scheme:dark;--bg:#0e1116;--card:#151a22;--ink:#eef2f6;--mute:#9aa7b6;--line:#2a3442;--acc:#3fd0c9;--on:#06302e;--soft:#1e2530;--head:"Space Grotesk",system-ui,sans-serif;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+main{max-width:72rem;margin:auto;padding:1.25rem 1rem 3rem}h1,h2,h3,#state,.mark{font-family:var(--head)}h1{margin:0;font-size:1.5rem}h2{font-size:1.25rem}h3{margin:0 0 .5rem;font-size:1rem;color:var(--mute)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:1rem}
+.narrow{max-width:48rem;margin:auto}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-bottom:1rem;counter-reset:step}
+button{font:600 .95rem Inter,system-ui,sans-serif;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:var(--on);border-radius:2rem;min-height:2.75rem;padding:.4rem 1.25rem}
+button.alt,nav button{background:transparent;color:var(--acc)}button.alt{border-color:var(--line)}
+nav button{border:1px solid transparent}nav button::before{counter-increment:step;content:counter(step) "  ";opacity:.7}nav button[aria-current="true"]{background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
+button:disabled{opacity:.5;cursor:wait}#hang{background:#b4232f;border-color:#b4232f;color:#fff}
+label{display:block;font-weight:600;margin:.75rem 0 .25rem}
+textarea,select,input{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.75rem;padding:.7rem}
 .row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
-.out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem;margin:.5rem 0}
-.me{margin-left:2rem;border-color:var(--acc)}#msg{color:var(--mute);min-height:1.5em}[hidden]{display:none}
-#phone{text-align:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:1.5rem 1rem;margin:.75rem 0}
-#phone .row{justify-content:center}#state{font-size:1.5rem;font-weight:700}#hint{color:var(--mute)}#clock{font-size:1.25rem;font-variant-numeric:tabular-nums}
-#caption{font-size:1.1rem;min-height:3em}
-#orb{--c:var(--line);width:7rem;height:7rem;margin:0 auto 1rem;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:3rem;box-shadow:0 0 0 calc(var(--v,0) * 1px) color-mix(in srgb,var(--c) 35%,transparent);transition:box-shadow .1s}
-.speaking{--p:#3b6fd4}.listening{--p:#1f9d55}.thinking{--p:#c98a12}
-#phone.speaking,#phone.listening,#phone.thinking{border-color:var(--p)}#phone.speaking #orb,#phone.listening #orb,#phone.thinking #orb{--c:var(--p)}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem;margin:.5rem 0}
+#msg{color:var(--mute);min-height:1.5em;text-align:center}[hidden]{display:none!important}
+.card{background:var(--card);border-radius:1.5rem;box-shadow:var(--shadow);padding:1.25rem}
+.room{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:stretch}.stage{flex:999 1 30rem;min-width:0}
+aside{flex:1 1 18rem;min-width:0;max-height:36rem;overflow:auto}#chat .out{background:none;border:0;padding:.25rem .75rem}#chat .me{background:var(--soft);padding:.75rem}
+#phone{text-align:center;border:2px solid transparent;min-height:32rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#phone .row{justify-content:center}#state{font-size:1.75rem;font-weight:700}#hint,#timing{color:var(--mute)}#clock{font-size:1.25rem;font-variant-numeric:tabular-nums}
+#caption{font-size:1.15rem;min-height:3.5em;max-width:36rem}
+#orb{--c:var(--line);width:9rem;height:9rem;margin:2rem auto;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:0 0 0 1.25rem color-mix(in srgb,var(--c) 22%,transparent),0 0 0 2.5rem color-mix(in srgb,var(--c) 9%,transparent),0 0 calc(3rem + var(--v,0) * 3px) var(--c);transition:box-shadow .1s}
+#orb path{stroke:#fff;stroke-width:5;stroke-linecap:round}
+.speaking{--p:var(--acc)}.listening{--p:#1f9d55}.thinking{--p:#c98a12}
+#phone.speaking,#phone.listening,#phone.thinking{border-color:var(--p)}#orb{--c:var(--acc)}#phone.speaking #orb,#phone.listening #orb,#phone.thinking #orb{--c:var(--p)}
 #phone.speaking #orb,#phone.listening #orb{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.25rem;margin-bottom:1rem}.dash svg{width:100%;height:auto}.dash text{fill:var(--ink);font-size:13px}
+.mark{font-size:5rem;line-height:1;color:var(--acc)}.mark small{font-size:1.5rem;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){#orb{animation:none!important}}
 summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{outline:2px solid var(--acc)}
 </style>
 </head>
 <body>
 <main>
-<h1>Interview coach</h1>
+<header><h1>Interview coach</h1><button id="theme" class="alt" type="button">Studio theme</button></header>
 <nav id="nav"></nav>
 <div id="msg" role="status"></div>
 
-<section>
+<section class="narrow">
 <label for="job">Job description</label><textarea id="job" rows="8" placeholder="Paste the full job post"></textarea>
 <label for="file">Upload your CV (Word, PDF or text)</label><input id="file" type="file" accept=".docx,.pdf,.txt">
 <label for="cv">Your CV text (check it after uploading)</label><textarea id="cv" rows="10" placeholder="Paste your CV as text"></textarea>
@@ -45,7 +53,7 @@ summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{
 <div class="row"><button id="make">Tailor CV and write cover letter</button></div>
 </section>
 
-<section hidden>
+<section class="narrow" hidden>
 <label>Tailored CV</label><div class="out" id="newcv" contenteditable="plaintext-only">Nothing yet. Start on the first tab.</div>
 <div class="row"><button class="alt" data-copy="newcv">Copy CV</button><button data-doc="newcv">Download CV (.docx)</button></div>
 <div class="out" id="gaps" hidden></div>
@@ -54,27 +62,32 @@ summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{
 </section>
 
 <section hidden>
-<div id="setup"><label for="mins">Call length in minutes</label><input id="mins" type="number" min="1" max="60" value="5"></div>
-<div id="phone">
-<div id="orb" aria-hidden="true">🎧</div>
+<div class="room">
+<div class="stage">
+<div id="phone" class="card">
+<div id="orb" aria-hidden="true"><svg width="64" height="40" viewBox="0 0 64 40"><path d="M4 16v8M15 9v22M26 3v34M37 11v18M48 6v28M59 16v8"/></svg></div>
 <div id="state" role="status">Ready when you are</div>
 <div id="hint">The interviewer speaks first. Answer after the beep.</div>
 <div id="clock"></div>
 <p id="caption" dir="auto"></p>
 <small id="timing"></small>
-<div class="row"><button id="call">Start call</button><button id="done" hidden>I’m done answering</button><button id="hang" class="alt" hidden>Hang up and get feedback</button></div>
+<div id="setup"><label for="mins">Call length in minutes</label><input id="mins" type="number" min="1" max="60" value="5"></div>
+<div class="row"><button id="call">Start call</button><button id="repeat" class="alt" hidden>Repeat question</button><button id="done" hidden>I’m done answering</button><button id="hang" hidden>Hang up and get feedback</button></div>
 </div>
 <div id="after">
-<div id="chat"></div>
 <div class="row"><button class="alt" id="end">Finish and get feedback</button></div>
 <details><summary>Practise by typing instead</summary>
 <label for="ans">Your answer</label><textarea id="ans" rows="4"></textarea>
 <div class="row"><button id="start">Start typed interview</button><button id="send">Send answer</button><button class="alt" id="say">Read question aloud</button></div>
 </details>
 </div>
+</div>
+<aside class="card"><h3>Live transcript</h3><div id="chat"></div></aside>
+</div>
 </section>
 
 <section hidden>
+<div class="dash" id="dash" hidden></div>
 <div class="out" id="report">Finish an interview to see your feedback and plan.</div>
 <div class="row"><button class="alt" data-copy="report">Copy report</button></div>
 <h2>Past interviews</h2><div id="history"></div>
@@ -82,7 +95,7 @@ summary{cursor:pointer;margin:.75rem 0;color:var(--acc)}[contenteditable]:focus{
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const tabs=["Your details","CV and letter","Interview","Feedback"];
+const tabs=["Details","CV and letter","Interview","Results"];
 const secs=document.querySelectorAll("section");
 let chat=[],busy=false,cfg={audio_direct:false,server_stt:false,server_tts:false};
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -90,6 +103,9 @@ function show(i){secs.forEach((s,n)=>s.hidden=n!==i);[...$("nav").children].forE
 tabs.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>show(i);$("nav").append(b)});show(0);
 const saved=["job","cv","lang","newcv","letter","report"];
 saved.forEach(k=>{try{const v=localStorage.getItem(k);if(v)"value" in $(k)?$(k).value=v:$(k).textContent=v}catch(e){}});
+function theme(name){document.documentElement.dataset.theme=name;$("theme").textContent=name==="studio"?"Daylight theme":"Studio theme";try{localStorage.setItem("theme",name)}catch(e){}}
+let chosen="daylight";try{chosen=localStorage.getItem("theme")||chosen}catch(e){}
+theme(chosen);$("theme").onclick=()=>theme(document.documentElement.dataset.theme==="studio"?"daylight":"studio");
 function save(){saved.forEach(k=>{try{localStorage.setItem(k,"value" in $(k)?$(k).value:$(k).textContent)}catch(e){}})}
 ["job","cv","lang"].forEach(k=>$(k).oninput=save);
 async function api(path,body){
@@ -104,7 +120,7 @@ function ctx(){return `Write in ${$("lang").value}. Plain text, no markdown.\nJO
 function need(){if($("job").value.trim()&&$("cv").value.trim())return true;$("msg").textContent="Add the job description and your CV first.";show(0)}
 async function ask(prompt,el){el.textContent="…";const t=await ai(prompt);el.textContent=t;return t}
 async function run(fn){
- if(busy)return;busy=true;document.querySelectorAll("button:not(nav button,#hang,#done)").forEach(b=>b.disabled=true);$("msg").textContent="Working…";
+ if(busy)return;busy=true;document.querySelectorAll("button:not(nav button,#hang,#done,#repeat,#theme)").forEach(b=>b.disabled=true);$("msg").textContent="Working…";
  try{await fn();$("msg").textContent="";save()}catch(e){$("msg").textContent="That didn’t work: "+(e.message||e.code)+" Try again."}
  busy=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);
 }
@@ -193,12 +209,12 @@ let live=false,call=0,stream,audio,tick,endAt,stopTurn=null,utter;
 const left=()=>Math.max(0,Math.ceil((endAt-Date.now())/1000));
 const HINTS={speaking:["Interviewer is speaking","Listen. Wait for the beep."],listening:["Your turn: speak now","Pause for a few seconds, or press “I’m done answering”."],thinking:["Please wait","The interviewer is preparing the next question."]};
 function ui(phase,title,hint){
- $("phone").className=live?phase:"";$("orb").textContent=live?{speaking:"🔊",listening:"🎙️",thinking:"⏳"}[phase]||"🎧":"🎧";$("orb").style.setProperty("--v",0);
+ $("phone").className="card "+(live?phase:"");$("orb").style.setProperty("--v",0);
  $("state").textContent=title||HINTS[phase]?.[0]||"Ready when you are";$("hint").textContent=hint??HINTS[phase]?.[1]??"";
- $("hang").hidden=!live;$("call").hidden=live;$("done").hidden=!stopTurn;$("setup").hidden=$("after").hidden=live;
+ $("hang").hidden=!live;$("call").hidden=live;$("done").hidden=$("repeat").hidden=!stopTurn;$("setup").hidden=$("after").hidden=live;
 }
 function beep(){const o=audio.createOscillator(),g=audio.createGain();g.gain.value=.08;o.frequency.value=880;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.15);return new Promise(r=>setTimeout(r,250))}
-let mode="browser",player=null,speaking=0;
+let mode="browser",player=null,speaking=0,lastVoice={},replay=false;
 function hush(){speaking++;try{player?.stop()}catch(e){}player=null;window.speechSynthesis?.cancel()}
 function browserSay(text){return new Promise(res=>{
  if(!window.speechSynthesis)return res();
@@ -210,7 +226,9 @@ function browserSay(text){return new Promise(res=>{
 async function say(text){
  hush();const mine=speaking;
  if(cfg.server_tts)try{
-  const buf=await timed("Voice",async()=>audio.decodeAudioData(await(await api("tts",{text,language:$("lang").value})).arrayBuffer()));
+  const key=$("lang").value+text;
+  if(lastVoice.key!==key)lastVoice={key,buf:await timed("Voice",async()=>audio.decodeAudioData(await(await api("tts",{text,language:$("lang").value})).arrayBuffer()))};
+  const buf=lastVoice.buf;
   if(mine!==speaking)return;
   player=audio.createBufferSource();player.buffer=buf;player.connect(audio.destination);
   return await new Promise(done=>{player.onended=done;player.start()});
@@ -269,14 +287,14 @@ function answered(text){chat.push({who:"Candidate",text});bubble(true).textConte
 // one spoken turn. false means nothing was heard, so the same question is asked again
 async function turn(mine){
  await beep();if(mine!==call||left()<20)return;
- $("caption").textContent="";
+ $("caption").textContent="";replay=false;
  if(mode==="browser"){
   const text=await listen();
-  if(mine!==call||!text)return;
+  if(mine!==call||replay||!text)return;
   answered(text);if(left()>=20){ui("thinking");await question()}
   return;
  }
- const blob=await record();if(mine!==call)return;
+ const blob=await record();if(mine!==call||replay)return;
  ui("thinking");$("timing").textContent="";const data=await wav(blob);
  if(mode==="server"){
   let text;
@@ -329,6 +347,8 @@ $("call").onclick=async()=>{
  }catch(e){if(mine===call)hang("Call stopped: "+e.message)}
 };
 $("done").onclick=()=>stopTurn?.();
+// ending the turn without sending it makes the call loop say the question again
+$("repeat").onclick=()=>{replay=true;stopTurn?.()};
 $("hang").onclick=()=>{hang();if(chat.some(m=>m.who==="Candidate"))$("end").onclick()};
 $("end").addEventListener("click",()=>live&&hang());
 // upload
@@ -340,9 +360,22 @@ document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>run(async()=>{
  const id=b.dataset.doc,blob=await(await api("docx",{text:$(id).textContent})).blob();
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=id==="newcv"?"CV.docx":"Cover-letter.docx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }));
+function dashboard(rows){
+ const scored=rows.filter(r=>r.scores);$("dash").hidden=!scored.length;if(!scored.length)return;
+ const names={relevance:"Relevance",structure:"Structure",evidence:"Evidence",knowledge:"Knowledge",clarity:"Clarity"},keys=Object.keys(names),s=scored[0].scores;
+ const at=(i,r)=>{const a=(i*72-90)*Math.PI/180;return [(170+r*Math.cos(a)).toFixed(1),(150+r*Math.sin(a)).toFixed(1)]},ring=f=>keys.map((k,i)=>at(i,f(k)).join(",")).join(" ");
+ const radar=`<svg viewBox="0 0 340 290" role="img" aria-label="${keys.map(k=>names[k]+" "+(+s[k])+" of 5").join(", ")}">`+[22,44,66,88,110].map(r=>`<polygon points="${ring(()=>r)}" fill="none" stroke="var(--line)"/>`).join("")+`<polygon points="${ring(k=>22*s[k])}" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="3"/>`+keys.map((k,i)=>{const [x,y]=at(i,132);return `<text x="${x}" y="${y}" text-anchor="middle">${names[k]} ${+s[k]}</text>`}).join("")+"</svg>";
+ const past=scored.slice(0,8).reverse(),pt=past.map((r,i)=>[past.length>1?20+i*280/(past.length-1):160,130-r.overall*11]);
+ const trend=`<svg viewBox="0 0 320 150" role="img" aria-label="Marks, oldest first: ${past.map(r=>+r.overall).join(", ")}"><polyline points="${pt.join(" ")}" fill="none" stroke="var(--acc)" stroke-width="4"/>`+past.map((r,i)=>`<circle cx="${pt[i][0]}" cy="${pt[i][1]}" r="4" fill="var(--acc)"/><text x="${pt[i][0]}" y="${pt[i][1]-10}" text-anchor="middle">${+r.overall}</text>`).join("")+"</svg>";
+ const low=keys.reduce((a,b)=>s[b]<s[a]?b:a);
+ $("dash").innerHTML=`<div class="card"><h3>Latest mark</h3><div class="mark">${+scored[0].overall}<small> /10</small></div><p>Work next on: ${names[low].toLowerCase()}.</p><h3>Your progress</h3>${trend}</div><div class="card"><h3>Five skills, out of 5</h3>${radar}</div>`;
+}
 async function history(){
- const rows=await(await api("sessions")).json();$("history").textContent="";
- rows.forEach(r=>{const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("div");h.textContent=r.created+" UTC"+(r.overall?" · "+r.overall+"/10":"");p.className="out";p.dir="auto";p.textContent=r.report;d.append(h,p);$("history").append(d)});
+ const rows=await(await api("sessions")).json();$("history").textContent="";dashboard(rows);
+ rows.forEach(r=>{const d=document.createElement("details"),h=document.createElement("summary"),p=document.createElement("div");h.textContent=r.created+" UTC"+(r.overall?" · "+r.overall+"/10":"");p.className="out";p.dir="auto";p.textContent=r.report;d.append(h,p);
+  // sessions saved before transcripts were stored have none
+  if(r.transcript){const t=document.createElement("details"),ts=document.createElement("summary"),tp=document.createElement("div");ts.textContent="Transcript";tp.className="out";tp.dir="auto";tp.textContent=r.transcript;t.append(ts,tp);d.append(t)}
+  $("history").append(d)});
 }
 history().catch(()=>{});
 api("config").then(r=>r.json()).then(c=>cfg=c).catch(()=>{});

@@ -50,7 +50,9 @@ def test_feedback_is_scored_and_saved(tmp_path, monkeypatch):
     res = client.post("/api/feedback", json=body).json()
     assert res["overall"] == 7.6  # the out-of-range 9 counts as 5
     assert "Note globale: 7.6/10" in res["report"]
-    assert client.get("/api/sessions").json()[0]["overall"] == 7.6
+    saved = client.get("/api/sessions").json()[0]
+    assert saved["overall"] == 7.6 and saved["transcript"] == "Candidate: hi"
+    assert saved["scores"]["clarity"] == 5
 
 
 def test_unusable_feedback_is_kept_as_text():
@@ -64,7 +66,7 @@ def test_old_database_is_upgraded(tmp_path, monkeypatch):
                     "created TEXT DEFAULT CURRENT_TIMESTAMP, report TEXT)")
         con.execute("INSERT INTO sessions(report) VALUES ('old')")
     monkeypatch.setattr(coach, "DB", path)
-    assert client.get("/api/sessions").json()[0] == {"created": ANY, "report": "old", "overall": None}
+    assert client.get("/api/sessions").json()[0] == {"created": ANY, "report": "old", "overall": None, "transcript": None, "scores": None}
 
 
 def fake_http(monkeypatch, handler):
