@@ -118,7 +118,6 @@ async function ai(prompt,audio){return (await timed("Question",async()=>(await a
 async function timed(name,fn){const t=performance.now(),r=await fn();if(live)$("timing").textContent+=name+" "+((performance.now()-t)/1000).toFixed(1)+"s  ";return r}
 function ctx(){return `Write in ${$("lang").value}. Plain text, no markdown.\nJOB DESCRIPTION:\n${$("job").value}\nCANDIDATE CV:\n${$("cv").value}\n\n`}
 function need(){if($("job").value.trim()&&$("cv").value.trim())return true;$("msg").textContent="Add the job description and your CV first.";show(0)}
-async function ask(prompt,el){el.textContent="…";const t=await ai(prompt);el.textContent=t;return t}
 async function run(fn){
  if(busy)return;busy=true;document.querySelectorAll("button:not(nav button,#hang,#done,#repeat,#theme)").forEach(b=>b.disabled=true);$("msg").textContent="Working…";
  try{await fn();$("msg").textContent="";save()}catch(e){$("msg").textContent="That didn’t work: "+(e.message||e.code)+" Try again."}
@@ -178,17 +177,41 @@ function stage(){
  if(chat.filter(m=>m.who==="Interviewer").length<2)return "You have just greeted the candidate. Reply warmly in a few words to what they said, then ask them to walk you through their experience and background. Ask nothing technical yet.";
  return "Ask ONE short follow-up question. It must come from something the candidate said, a project or job in their CV, or a requirement in the job description; never ask a general or unrelated question. Begin with what they mentioned in their experience overview: first what they built and their own role, only then how and why. After two questions on one topic, move to another project or job requirement. You may first acknowledge their answer in a few words.";
 }
+// the model labels bad conduct; the app counts it, so the limits are always the same
+let strikes={refused:0,rude:0},ended=false;
+const CLOSING={
+ refused:{English:"I understand. Without hearing about your experience I can’t continue, so let’s stop here. Thank you for your time.",French:"Je comprends. Sans pouvoir parler de votre parcours, je ne peux pas continuer. Arrêtons-nous là. Merci pour votre temps.",Arabic:"أتفهم ذلك. لا يمكنني المتابعة دون الحديث عن خبرتك، لذا سنتوقف هنا. شكرًا على وقتك."},
+ rude:{English:"I’m going to end the interview here. Thank you for your time.",French:"Je vais mettre fin à l’entretien ici. Merci pour votre temps.",Arabic:"سأنهي المقابلة هنا. شكرًا على وقتك."},
+ stop:{English:"Of course, we can stop here. Thank you for your time.",French:"Bien sûr, nous pouvons nous arrêter là. Merci pour votre temps.",Arabic:"بالطبع، يمكننا التوقف هنا. شكرًا على وقتك."}};
+function conduct(){return `Judge the latest answer first; these conduct rules override everything else.
+If they refuse to answer a fair job question, start your reply with [REFUSED]. Refusals in a row before this one: ${strikes.refused}. On the first, stay calm, say why you ask and offer an easier way into the same question. On the second, say you cannot assess their fit without it and ask whether they want to continue.
+If they are rude, insulting or mocking, start with [RUDE], and calmly ask them to keep the conversation professional before going on. Do not argue or insult back.
+If they clearly ask to end the interview, or are abusive or threatening, start with [END].
+No label if they are nervous, ask you to repeat or explain, honestly do not know, or decline a private question (age, family or marriage plans, religion, health, politics): reassure them, rephrase or move on.
+`}
+function reply(raw){
+ const found=raw.match(/^\s*\[(REFUSED|RUDE|END)\]\s*/i),tag=found?found[1].toUpperCase():"";
+ let text=found?raw.slice(found[0].length):raw;
+ strikes.refused=tag==="REFUSED"?strikes.refused+1:0;
+ if(tag==="RUDE")strikes.rude++;
+ const why=tag==="END"?"stop":strikes.rude>=2?"rude":strikes.refused>=3?"refused":"";
+ if(why){ended=true;text=CLOSING[why][$("lang").value]}
+ chat.push({who:"Interviewer",text});return text;
+}
+function reset(){chat=[];$("chat").textContent="";strikes={refused:0,rude:0};ended=false}
 const INTERVIEWER="You are a friendly, professional interviewer for this job, speaking aloud. Do not judge or coach during the interview. ";
 async function question(){
  const d=bubble();
  if(!chat.length){const hello=GREETINGS[$("lang").value];d.textContent=hello;chat.push({who:"Interviewer",text:hello});return}
- try{const q=await ask(ctx()+INTERVIEWER+stage()+(live?" Seconds left in the call: "+left():"")+"\nINTERVIEW SO FAR:\n"+recent(),d);chat.push({who:"Interviewer",text:q})}
+ d.textContent="…";
+ try{d.textContent=reply(await ai(ctx()+INTERVIEWER+conduct()+stage()+(live?" Seconds left in the call: "+left():"")+"\nINTERVIEW SO FAR:\n"+recent()))}
  catch(e){d.remove();throw e}
 }
-$("start").onclick=()=>need()&&run(async()=>{chat=[];$("chat").textContent="";await question()});
+$("start").onclick=()=>need()&&run(async()=>{reset();await question()});
 $("send").onclick=()=>{const a=$("ans").value.trim();
  if(!chat.length){$("msg").textContent="Press Start interview first.";return}
  if(!a)return;
+ if(ended){$("msg").textContent="The interviewer ended the interview. Press Finish and get feedback.";return}
  run(async()=>{
   if(chat[chat.length-1].who==="Interviewer"){chat.push({who:"Candidate",text:a});bubble(true).textContent=a;$("ans").value=""}
   await question();
@@ -310,11 +333,11 @@ async function turn(mine){
    return;
   }
  }
- const out=await ai(ctx()+INTERVIEWER+"The audio is the candidate's latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": what you say next}. If they said nothing, repeat your question. Otherwise: "+stage()+" Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
+ const out=await ai(ctx()+INTERVIEWER+"The audio is the candidate's latest answer. Return JSON {\"transcript\": their exact words, empty if no speech, \"question\": what you say next}. If they said nothing, repeat your question. Otherwise: "+conduct()+stage()+" Seconds left: "+left()+"\nINTERVIEW SO FAR:\n"+recent(),data);
  if(mine!==call)return;
  const r=JSON.parse(out.replace(/```json|```/g,""));
  if(r.transcript)answered(r.transcript);
- if(left()>=20){chat.push({who:"Interviewer",text:r.question});bubble().textContent=r.question}
+ if(left()>=20)bubble().textContent=reply(r.question);
 }
 $("call").onclick=async()=>{
  if(busy||!need())return;
@@ -322,7 +345,7 @@ $("call").onclick=async()=>{
  if(!mode)return ui("","Voice is not set up","Add GEMINI_API_KEY to the .env file and restart the app.");
  audio=audio||new AudioContext();await audio.resume();
  if(mode!=="browser"&&!await openMic())return;
- live=true;const mine=++call;chat=[];$("chat").textContent="";$("caption").textContent="";$("timing").textContent="";endAt=Date.now()+Math.min(60,Math.max(1,+$("mins").value||5))*60000;
+ live=true;const mine=++call;reset();$("caption").textContent="";$("timing").textContent="";endAt=Date.now()+Math.min(60,Math.max(1,+$("mins").value||5))*60000;
  const clock=()=>{const s=left();$("clock").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");if(!s){clearInterval(tick);stopTurn?.()}};
  clock();tick=setInterval(clock,250);ui("thinking","Connecting…","");
  try{
@@ -335,6 +358,7 @@ $("call").onclick=async()=>{
     if(chat[chat.length-1].who==="Candidate"){ui("thinking");await question()}
     if(mine!==call)return;
     const q=chat[chat.length-1].text;ui("speaking");$("caption").textContent=q;await say(q);if(mine!==call)return;
+    if(ended){hang("The interviewer ended the interview");$("end").onclick();return}
     if(left()<20)break;
     await turn(mine);fails=0;
    }catch(e){

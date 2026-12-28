@@ -20,6 +20,7 @@ def prompt(job: str, cv: str, language: str, transcript: str) -> str:
     rules = "\n".join(f"- {key}: {value[0]}" for key, value in CRITERIA.items())
     return f"""Coach this candidate honestly on the interview below. Write every text value in {language}.
 The transcript may come from speech recognition, so do not judge spelling or punctuation.
+If the candidate refused to answer or was rude, or the interview was ended early for it, say so plainly in weaknesses and show in better_answer how to respond next time.
 Score each criterion from 1 (poor) to 5 (excellent). Judge only what the candidate said.
 {rules}
 Return only JSON, no markdown:
